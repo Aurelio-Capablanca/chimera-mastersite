@@ -1,0 +1,1 @@
+pub mod welcoming_controller;
