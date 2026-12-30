@@ -1,18 +1,12 @@
 pub mod frontend;
+
 #[cfg(feature = "ssr")]
 use std::sync::Arc;
-
-use axum::extract::FromRef;
-#[cfg(feature = "ssr")]
-use leptos::config::LeptosOptions;
 mod backend;
 use crate::frontend::view::app::*;
+use crate::backend::state::state_data::ChimeraState;
+use std::net::{IpAddr, Ipv4Addr, SocketAddr};
 
-#[derive(Clone, FromRef)]
-struct ChimeraState {
-    leptos_options: LeptosOptions,
-    something: Arc<String>,
-}
 
 #[cfg(feature = "ssr")]
 #[tokio::main]
@@ -23,9 +17,18 @@ async fn main() {
     use leptos::prelude::*;
     use leptos_axum::{generate_route_list, LeptosRoutes};
 
-    let conf = get_configuration(None).unwrap();
-    let addr = conf.leptos_options.site_addr;
-    let leptos_options = conf.leptos_options;
+    let mut conf = get_configuration(None).unwrap();    
+    let addr = SocketAddr::new(IpAddr::V4(Ipv4Addr::new(127, 0, 0, 1)), 9092);
+        //let leptos_options = LeptosOptions::builder()
+        // .output_name("chimera_mastersite")
+        // .site_root("target/site") // or wherever your built assets live
+        // .site_pkg_dir("pkg")
+        // .site_addr(addr)
+        // .reload_port(9002)
+        // .reload_external_port(None)
+        // .build();
+    //conf.leptos_options = leptos_options;
+    let leptos_options = conf.leptos_options;    
     let chimera_state = ChimeraState {
         leptos_options: leptos_options,
         something: Arc::new("init Text for API controllers".to_string()),
@@ -56,7 +59,7 @@ async fn main() {
     // run our app with hyper
     // `axum::Server` is a re-export of `hyper::Server`
     log!("listening on http://{}", &addr);
-    let listener = tokio::net::TcpListener::bind("127.0.0.1:9091")
+    let listener = tokio::net::TcpListener::bind(addr)
         .await
         .unwrap();
     axum::serve(listener, app.into_make_service())
